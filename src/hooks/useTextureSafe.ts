@@ -14,6 +14,7 @@ export function useTextureSafe(url: string) {
         if (cancelled) return
         t.colorSpace = THREE.SRGBColorSpace
         t.anisotropy = 8
+        t.needsUpdate = true
         setTexture(t)
       },
       undefined,

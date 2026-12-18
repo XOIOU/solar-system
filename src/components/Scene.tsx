@@ -48,9 +48,9 @@ export function Scene({ selected, onSelect }: SceneProps) {
       />
       <EffectComposer multisampling={0}>
         <Bloom 
-        luminanceThreshold={0.8}
-        luminanceSmoothing={0.2}
-        intensity={1.1} 
+        luminanceThreshold={1.4}
+        luminanceSmoothing={0.25}
+        intensity={1.2} 
         radius={0.7}
         mipmapBlur
          />

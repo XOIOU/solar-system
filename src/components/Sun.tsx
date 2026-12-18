@@ -17,17 +17,18 @@ export function Sun() {
       <mesh ref={meshRef}>
         <sphereGeometry args={[2, 64, 64]} />
         <meshStandardMaterial
+          key={texture ? texture.uuid : "sun-fallback"}
           map={texture || undefined}
           emissiveMap={texture || undefined}
           emissive="#ffcc66"
-          emissiveIntensity={2.5}
+          emissiveIntensity={3.0}
           color="#000000"
           toneMapped={false}
         />
       </mesh>
       <pointLight
         position={[0, 0, 0]}
-        intensity={2}
+        intensity={2.5}
         decay={0}
         distance={0}
         color="#fff4c2"

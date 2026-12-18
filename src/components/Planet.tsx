@@ -40,12 +40,25 @@ export function Planet({ planet, onSelect, isSelected }: Props) {
 
   const ring = useMemo(() => {
     if (!planet.hasRings) return null
+    const inner = planet.radius * 1.35
+    const outer = planet.radius * 2.3
+    const geo = new THREE.RingGeometry(inner, outer, 128)
+    const pos = geo.attributes.position as THREE.BufferAttribute
+    const uv = geo.attributes.uv as THREE.BufferAttribute
+    const v = new THREE.Vector3()
+
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i)
+      const r = v.length()
+      uv.setXY(i, (r - inner) / (outer - inner), 0.5)
+    }
+    uv.needsUpdate = true
+
     return (
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[planet.radius * 1.4, planet.radius * 2.2, 64]} />
+      <mesh geometry={geo} rotation={[Math.PI / 2, 0, 0]}>
         <meshBasicMaterial
           alphaMap={ringTexture || undefined}
-          color="#d8c8a0"
+          color="#d6c297"
           side={THREE.DoubleSide}
           transparent
           opacity={0.9}
@@ -61,16 +74,20 @@ export function Planet({ planet, onSelect, isSelected }: Props) {
         <mesh
           name={`planet-${planet.id}`}
           ref={meshRef}
-          onClick={(e) => { e.stopPropagation(); onSelect(planet) }}
+          onClick={(e) => {
+            e.stopPropagation()
+            onSelect(planet)
+          }}
         >
           <sphereGeometry args={[planet.radius, 64, 64]} />
           <meshStandardMaterial
+            key={texture ? texture.uuid : `fallback-${planet.id}`}
             map={texture || undefined}
             color={texture ? "#ffffff" : planet.color}
             roughness={0.85}
-            metalness={0.05}
+            metalness={0}
             emissive={isSelected ? "#ffffff" : "#000000"}
-            emissiveIntensity={isSelected ? 0.25 : 0}
+            emissiveIntensity={isSelected ? 0.15 : 0}
           />
         </mesh>
         {ring}
