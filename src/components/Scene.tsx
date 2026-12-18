@@ -7,6 +7,7 @@ import type { PlanetData } from "../data/planets"
 import { Sun } from "./Sun"
 import { Planet } from "./Planet"
 import { Orbit } from "./Orbit"
+import { useRef } from "react"
 
 interface SceneProps {
   selected: PlanetData | null
@@ -62,17 +63,24 @@ export function Scene({ selected, onSelect }: SceneProps) {
 function CameraRig({ selected }: { selected: PlanetData | null }) {
   const { camera } = useThree()
   const controls = useThree((s) => s.controls) as any
+  const targetPos = useRef(new THREE.Vector3())
 
   useFrame((state, delta) => {
     if (!selected || !controls) return
     const obj = state.scene.getObjectByName(`planet-${selected.id}`)
     if (!obj) return
+
+    // Получаем МИРОВУЮ позицию планеты на орбите
+    obj.getWorldPosition(targetPos.current)
+
     const t = 1 - Math.pow(0.001, delta)
-    controls.target.lerp(obj.position, t)
+    controls.target.lerp(targetPos.current, t)
+
     const dir = camera.position.clone().sub(controls.target).normalize()
-    const desiredDist = selected.radius * 14
+    const desiredDist = Math.max(selected.radius * 16, 3.5)
     const currentDist = camera.position.distanceTo(controls.target)
     const newDist = THREE.MathUtils.lerp(currentDist, desiredDist, t)
+
     camera.position.copy(controls.target).add(dir.multiplyScalar(newDist))
     controls.update()
   })
