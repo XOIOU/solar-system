@@ -18,16 +18,18 @@ export function Sun() {
         <sphereGeometry args={[2, 64, 64]} />
         <meshStandardMaterial
           map={texture || undefined}
-          color={texture ? "#ffffff" : "#ffcc33"}
-          emissive="#ffaa00"
-          emissiveIntensity={1.4}
+          emissiveMap={texture || undefined}
+          emissive="#ffcc66"
+          emissiveIntensity={2.5}
+          color="#000000"
+          toneMapped={false}
         />
       </mesh>
       <pointLight
         position={[0, 0, 0]}
-        intensity={5}
-        distance={0}
+        intensity={2}
         decay={0}
+        distance={0}
         color="#fff4c2"
       />
     </group>

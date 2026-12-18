@@ -15,9 +15,11 @@ interface SceneProps {
 
 export function Scene({ selected, onSelect }: SceneProps) {
   return (
-    <Canvas camera={{ position: [0, 18, 30], fov: 55, near: 0.1, far: 20000 }}>
+    <Canvas 
+      dpr={[1, 1.5]} 
+      camera={{ position: [0, 18, 30], fov: 55, near: 0.1, far: 20000 }}>
       <color attach="background" args={["#000005"]} />
-      <ambientLight intensity={0.5} />
+      <ambientLight intensity={0.35} />
       <Stars radius={500} depth={200} count={12000} factor={7} saturation={0} fade={false} />
       <Sun />
       {planets.map((p) => (
@@ -44,8 +46,14 @@ export function Scene({ selected, onSelect }: SceneProps) {
         maxDistance={90}
         maxPolarAngle={Math.PI / 2.05}
       />
-      <EffectComposer>
-        <Bloom luminanceThreshold={0.25} intensity={1.2} radius={0.6} />
+      <EffectComposer multisampling={0}>
+        <Bloom 
+        luminanceThreshold={0.8}
+        luminanceSmoothing={0.2}
+        intensity={1.1} 
+        radius={0.7}
+        mipmapBlur
+         />
       </EffectComposer>
     </Canvas>
   )
