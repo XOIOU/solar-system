@@ -78,6 +78,13 @@ export function Planet({ planet, onSelect, isSelected }: Props) {
             e.stopPropagation()
             onSelect(planet)
           }}
+          onPointerOver={(e) => {
+            e.stopPropagation()
+            document.body.style.cursor = "pointer"
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = "auto"
+          }}
         >
           <sphereGeometry args={[planet.radius, 64, 64]} />
           <meshStandardMaterial
@@ -86,10 +93,11 @@ export function Planet({ planet, onSelect, isSelected }: Props) {
             color={texture ? "#ffffff" : planet.color}
             roughness={0.85}
             metalness={0}
-            emissive={isSelected ? "#ffffff" : "#000000"}
-            emissiveIntensity={isSelected ? 0.15 : 0}
+            emissive={isSelected ? planet.color : "#000000"}
+            emissiveIntensity={isSelected ? 0.2 : 0}
           />
         </mesh>
+
         {ring}
       </group>
 
