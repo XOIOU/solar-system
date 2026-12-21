@@ -23,3 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Python / backend
+backend/venv/
+venv/
+__pycache__/
+*.py[cod]
+backend/.env
+.env
