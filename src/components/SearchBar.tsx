@@ -1,20 +1,20 @@
 import { useState, useMemo } from "react"
-import { allBodies } from "../data/planets"
 import type { PlanetData } from "../data/planets"
 
 interface Props {
+  bodies: PlanetData[]
   onSelect: (p: PlanetData) => void
 }
 
-export function SearchBar({ onSelect }: Props) {
+export function SearchBar({ bodies, onSelect }: Props) {
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return []
-    return allBodies.filter((p) => p.name.toLowerCase().includes(q))
-  }, [query])
+    return bodies.filter((p) => p.name.toLowerCase().includes(q))
+  }, [query, bodies])
 
   return (
     <div className="relative w-64">

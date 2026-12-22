@@ -1,9 +1,8 @@
-import { useRef, useEffect } from "react"
+import { useRef } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { OrbitControls } from "@react-three/drei"
 import { EffectComposer, Bloom } from "@react-three/postprocessing"
 import * as THREE from "three"
-import { planets } from "../data/planets"
 import type { PlanetData } from "../data/planets"
 import { Sun } from "./Sun"
 import { Planet } from "./Planet"
@@ -11,6 +10,7 @@ import { Orbit } from "./Orbit"
 import { MilkyWayBackground } from "./MilkyWayBackground"
 
 interface SceneProps {
+  planets: PlanetData[]
   selected: PlanetData | null
   onSelect: (p: PlanetData) => void
   resetTrigger: number
@@ -19,7 +19,9 @@ interface SceneProps {
 const HOME_POSITION = new THREE.Vector3(0, 18, 30)
 const HOME_TARGET = new THREE.Vector3(0, 0, 0)
 
-export function Scene({ selected, onSelect, resetTrigger }: SceneProps) {
+export function Scene({ planets, selected, onSelect, resetTrigger }: SceneProps) {
+  const onlyPlanets = planets.filter((p) => p.type === "planet")
+
   return (
     <Canvas
       dpr={[1, 1.5]}
@@ -30,7 +32,7 @@ export function Scene({ selected, onSelect, resetTrigger }: SceneProps) {
 
       <Sun onSelect={onSelect} isSelected={selected?.id === "sun"} />
 
-      {planets.map((p) => (
+      {onlyPlanets.map((p) => (
         <Orbit
           key={`orbit-${p.id}`}
           radius={p.orbitRadius}
@@ -38,7 +40,7 @@ export function Scene({ selected, onSelect, resetTrigger }: SceneProps) {
         />
       ))}
 
-      {planets.map((p) => (
+      {onlyPlanets.map((p) => (
         <Planet
           key={p.id}
           planet={p}
@@ -84,24 +86,14 @@ function CameraRig({
   const isResetting = useRef(false)
   const prevTrigger = useRef(resetTrigger)
 
-  useEffect(() => {
-    if (resetTrigger !== prevTrigger.current) {
-      prevTrigger.current = resetTrigger
-      isResetting.current = true
-    }
-  }, [resetTrigger])
-
   useFrame((state, delta) => {
     if (!controls) return
-
     const t = 1 - Math.pow(0.001, delta)
 
-    // Если выбрана планета или Солнце — фокусируемся на них
     if (selected) {
       isResetting.current = false
       const obj = state.scene.getObjectByName(`planet-${selected.id}`)
       if (!obj) return
-
       obj.getWorldPosition(targetPos.current)
       controls.target.lerp(targetPos.current, t)
 
@@ -118,7 +110,11 @@ function CameraRig({
       return
     }
 
-    // Если нажата кнопка «Главный вид» — плавно возвращаемся к обзору
+    if (resetTrigger !== prevTrigger.current) {
+      prevTrigger.current = resetTrigger
+      isResetting.current = true
+    }
+
     if (isResetting.current) {
       controls.target.lerp(HOME_TARGET, t)
       camera.position.lerp(HOME_POSITION, t)

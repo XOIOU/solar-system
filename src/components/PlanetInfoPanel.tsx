@@ -1,4 +1,8 @@
+import { useState } from "react"
+import { addFavorite, removeFavorite } from "../api/client"
+import { useAuth } from "../context/AuthContext"
 import type { PlanetData } from "../data/planets"
+import { NotesPanel } from "./NotesPanel"
 
 interface Props {
   planet: PlanetData | null
@@ -6,6 +10,10 @@ interface Props {
 }
 
 export function PlanetInfoPanel({ planet, onClose }: Props) {
+  const { user, favorites, refreshFavorites } = useAuth()
+  const [favBusy, setFavBusy] = useState(false)
+  const [favError, setFavError] = useState<string | null>(null)
+
   if (!planet) return null
 
   const badgeLabel =
@@ -15,8 +23,28 @@ export function PlanetInfoPanel({ planet, onClose }: Props) {
         ? "Система"
         : "Планета"
 
+  const isFavorite = favorites.some((f) => f.id === planet.id)
+
+  const toggleFavorite = async () => {
+    if (!user) return
+    setFavBusy(true)
+    setFavError(null)
+    try {
+      if (isFavorite) {
+        await removeFavorite(planet.id)
+      } else {
+        await addFavorite(planet.id)
+      }
+      await refreshFavorites()
+    } catch (err) {
+      setFavError(err instanceof Error ? err.message : "Ошибка")
+    } finally {
+      setFavBusy(false)
+    }
+  }
+
   return (
-    <div className="absolute top-4 right-4 w-96 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl bg-black/80 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl z-10">
+    <div className="absolute top-16 right-4 w-96 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-xl bg-black/80 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl z-10">
       <div className="flex items-start justify-between gap-3 mb-2">
         <div>
           <div className="inline-block px-2 py-0.5 mb-1.5 rounded text-[10px] uppercase tracking-wider bg-white/10 text-white/70">
@@ -34,6 +62,29 @@ export function PlanetInfoPanel({ planet, onClose }: Props) {
       </div>
 
       <p className="text-sm text-white/80 leading-relaxed">{planet.description}</p>
+
+      {planet.type !== "system" && (
+        <div className="mt-3">
+          {user ? (
+            <button
+              disabled={favBusy}
+              onClick={toggleFavorite}
+              className={`w-full py-2 rounded-lg text-sm font-medium transition-colors ${
+                isFavorite
+                  ? "bg-amber-500/20 border border-amber-400/40 text-amber-300 hover:bg-amber-500/30"
+                  : "bg-white/10 hover:bg-white/20 text-white"
+              }`}
+            >
+              {isFavorite ? "★ Убрать из избранного" : "☆ Добавить в избранное"}
+            </button>
+          ) : (
+            <div className="text-xs text-white/45">
+              Войдите, чтобы добавлять в избранное и вести заметки.
+            </div>
+          )}
+          {favError && <div className="text-xs text-red-400 mt-1">{favError}</div>}
+        </div>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
         {planet.diameter && (
@@ -103,6 +154,8 @@ export function PlanetInfoPanel({ planet, onClose }: Props) {
           <div>Наклон оси: {planet.axialTilt.toFixed(2)}</div>
         </div>
       )}
+
+      {planet.type !== "system" && <NotesPanel planetId={planet.id} />}
     </div>
   )
 }
