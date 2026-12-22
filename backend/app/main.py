@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import Base, engine
-from .routers import planets
+from .routers import auth, favorites, notes, planets
 
 Base.metadata.create_all(bind=engine)
 
@@ -16,6 +16,9 @@ app.add_middleware(
 )
 
 app.include_router(planets.router)
+app.include_router(auth.router)
+app.include_router(notes.router)
+app.include_router(favorites.router)
 
 
 @app.get("/api/health")
