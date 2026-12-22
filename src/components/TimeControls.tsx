@@ -14,12 +14,59 @@ const SPEED_PRESETS = [
 
 const QUICK_YEAR_OFFSETS = [10, 100]
 
-function formatDateUtc(d: Date): string {
-  return d.toISOString().slice(0, 16).replace("T", " ") + " UTC"
+type TzMode = "utc" | "local"
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0")
 }
 
-function toInputUtc(d: Date): string {
-  return d.toISOString().slice(0, 16)
+function formatOffset(d: Date): string {
+  const offsetMin = -d.getTimezoneOffset()
+  const sign = offsetMin >= 0 ? "+" : "-"
+  const abs = Math.abs(offsetMin)
+  const h = Math.floor(abs / 60)
+  const m = abs % 60
+  return `UTC${sign}${pad2(h)}:${pad2(m)}`
+}
+
+function getLocalCity(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+    const city = tz.split("/").pop()
+    return city ? city.replace(/_/g, " ") : "Локальное"
+  } catch {
+    return "Локальное"
+  }
+}
+
+function formatDate(date: Date, mode: TzMode): string {
+  if (mode === "utc") {
+    return date.toISOString().slice(0, 16).replace("T", " ") + " UTC"
+  }
+  const y = date.getFullYear()
+  const mo = pad2(date.getMonth() + 1)
+  const d = pad2(date.getDate())
+  const h = pad2(date.getHours())
+  const mi = pad2(date.getMinutes())
+  return `${y}-${mo}-${d} ${h}:${mi} ${formatOffset(date)}`
+}
+
+function toInputValue(date: Date, mode: TzMode): string {
+  if (mode === "utc") {
+    return date.toISOString().slice(0, 16)
+  }
+  const y = date.getFullYear()
+  const mo = pad2(date.getMonth() + 1)
+  const d = pad2(date.getDate())
+  const h = pad2(date.getHours())
+  const mi = pad2(date.getMinutes())
+  return `${y}-${mo}-${d}T${h}:${mi}`
+}
+
+function parseInputValue(value: string, mode: TzMode): Date | null {
+  if (!value) return null
+  const d = mode === "utc" ? new Date(value + ":00Z") : new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
 }
 
 function yearsLabel(n: number): string {
@@ -58,7 +105,10 @@ export function TimeControls() {
   } = useTime()
 
   const [open, setOpen] = useState(false)
-  const [dateInput, setDateInput] = useState(toInputUtc(displayDate))
+  const [tzMode, setTzMode] = useState<TzMode>("local")
+  const [dateInput, setDateInput] = useState(toInputValue(displayDate, "local"))
+
+  const localCity = getLocalCity()
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -83,45 +133,82 @@ export function TimeControls() {
   const absRate = Math.abs(daysPerSecond)
   const isReverse = daysPerSecond < 0
 
-  const applyInput = () => {
-    if (!dateInput) return
-    const d = new Date(dateInput + ":00Z")
-    if (!Number.isNaN(d.getTime())) {
-      setDate(d)
-      setOpen(false)
-    }
+  const changeTzMode = (mode: TzMode) => {
+    setTzMode(mode)
+    setDateInput(toInputValue(displayDate, mode))
   }
 
   const openPicker = () => {
-    setDateInput(toInputUtc(displayDate))
+    setDateInput(toInputValue(displayDate, tzMode))
     setOpen((v) => !v)
+  }
+
+  const applyInput = () => {
+    const d = parseInputValue(dateInput, tzMode)
+    if (d) {
+      setDate(d)
+      setOpen(false)
+    }
   }
 
   const applyYearsFromNow = (years: number) => {
     const d = new Date()
     d.setFullYear(d.getFullYear() + years)
     setDate(d)
-    setDateInput(toInputUtc(d))
+    setDateInput(toInputValue(d, tzMode))
   }
 
   return (
     <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
       {open && (
-        <div className="mb-3 w-80 rounded-xl bg-black/90 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl">
-          <div className="text-xs uppercase tracking-wider text-white/50 mb-2">
-            Дата и время (UTC)
+        <div className="mb-3 w-[22rem] rounded-xl bg-black/90 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl">
+          <div className="flex items-center justify-between mb-2">
+            <div className="text-xs uppercase tracking-wider text-white/50">
+              Дата и время
+            </div>
+            <div className="flex gap-1">
+              <button
+                onClick={() => changeTzMode("local")}
+                className={`px-2 py-0.5 rounded text-[11px] ${
+                  tzMode === "local"
+                    ? "bg-white/25 text-white"
+                    : "bg-white/5 text-white/60 hover:bg-white/15"
+                }`}
+              >
+                {localCity} ({formatOffset(displayDate)})
+              </button>
+              <button
+                onClick={() => changeTzMode("utc")}
+                className={`px-2 py-0.5 rounded text-[11px] ${
+                  tzMode === "utc"
+                    ? "bg-white/25 text-white"
+                    : "bg-white/5 text-white/60 hover:bg-white/15"
+                }`}
+              >
+                UTC
+              </button>
+            </div>
           </div>
+
           <input
             type="datetime-local"
             value={dateInput}
             onChange={(e) => setDateInput(e.target.value)}
             className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/10 text-sm text-white focus:outline-none"
           />
+
+          <div className="text-[11px] text-white/40 mt-1.5">
+            {tzMode === "utc"
+              ? "Ввод и отображение в UTC. Расчёты орбит всегда по абсолютному времени."
+              : `Ввод и отображение в локальном поясе (${formatOffset(displayDate)}). Расчёты орбит — по UTC.`}
+          </div>
+
           <div className="flex flex-wrap gap-1.5 mt-3">
             <button
               onClick={() => {
+                const now = new Date()
                 setToNow()
-                setDateInput(toInputUtc(new Date()))
+                setDateInput(toInputValue(now, tzMode))
               }}
               className="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-xs"
             >
@@ -137,6 +224,7 @@ export function TimeControls() {
               </button>
             ))}
           </div>
+
           <div className="flex justify-end gap-2 mt-3">
             <button
               onClick={() => setOpen(false)}
@@ -186,10 +274,10 @@ export function TimeControls() {
         <button
           onClick={openPicker}
           title="Выбрать дату"
-          className="flex flex-col items-start px-3 py-1 rounded-lg hover:bg-white/10 transition-colors min-w-[190px]"
+          className="flex flex-col items-start px-3 py-1 rounded-lg hover:bg-white/10 transition-colors min-w-[220px]"
         >
           <span className="text-sm font-medium tracking-wide">
-            {formatDateUtc(displayDate)}
+            {formatDate(displayDate, tzMode)}
           </span>
           <span className="text-[10px] text-white/45">
             {paused ? "пауза" : formatRate(daysPerSecond)}

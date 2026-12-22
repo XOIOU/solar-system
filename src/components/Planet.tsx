@@ -95,8 +95,6 @@ export function Planet({ planet, onSelect, isSelected }: Props) {
             color={texture ? "#ffffff" : planet.color}
             roughness={0.85}
             metalness={0}
-            emissive={isSelected ? planet.color : "#000000"}
-            emissiveIntensity={isSelected ? 0.2 : 0}
           />
         </mesh>
 

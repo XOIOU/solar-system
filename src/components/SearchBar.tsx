@@ -26,7 +26,7 @@ export function SearchBar({ bodies, onSelect }: Props) {
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder="Поиск планеты или Солнца..."
+        placeholder="Поиск"
         className="w-full h-10 px-3 rounded-lg bg-black/75 backdrop-blur-md border border-white/10 text-white placeholder-white/40 focus:outline-none focus:border-white/30"
       />
       {open && results.length > 0 && (

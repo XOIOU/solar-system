@@ -9,18 +9,26 @@ import { Sun } from "./Sun"
 import { Planet } from "./Planet"
 import { Orbit } from "./Orbit"
 import { MilkyWayBackground } from "./MilkyWayBackground"
+import { FreeFlyControls } from "./FreeFlyControls"
 
 interface SceneProps {
   planets: PlanetData[]
   selected: PlanetData | null
   onSelect: (p: PlanetData) => void
   resetTrigger: number
+  freeFly: boolean
 }
 
 const HOME_POSITION = new THREE.Vector3(0, 18, 30)
 const HOME_TARGET = new THREE.Vector3(0, 0, 0)
 
-export function Scene({ planets, selected, onSelect, resetTrigger }: SceneProps) {
+export function Scene({
+  planets,
+  selected,
+  onSelect,
+  resetTrigger,
+  freeFly,
+}: SceneProps) {
   const onlyPlanets = planets.filter((p) => p.type === "planet")
   const collisionBodies = planets.some((p) => p.id === "sun")
     ? planets
@@ -60,21 +68,25 @@ export function Scene({ planets, selected, onSelect, resetTrigger }: SceneProps)
         />
       ))}
 
+      <FreeFlyControls enabled={freeFly} />
+
       <CameraRig
         selected={selected}
         resetTrigger={resetTrigger}
         minDistance={minDistance}
         bodies={collisionBodies}
+        freeFly={freeFly}
       />
 
       <OrbitControls
         makeDefault
+        enabled={!freeFly}
         enableDamping
         dampingFactor={0.08}
         enablePan={false}
         minDistance={minDistance}
         maxDistance={120}
-        maxPolarAngle={Math.PI / 2.05}
+        maxPolarAngle={Math.PI}
       />
 
       <EffectComposer multisampling={0}>
@@ -95,11 +107,13 @@ function CameraRig({
   resetTrigger,
   minDistance,
   bodies,
+  freeFly,
 }: {
   selected: PlanetData | null
   resetTrigger: number
   minDistance: number
   bodies: PlanetData[]
+  freeFly: boolean
 }) {
   const { camera } = useThree()
   const controls = useThree((s) => s.controls) as any
@@ -112,17 +126,29 @@ function CameraRig({
   const focusElapsed = useRef(0)
   const prevSelectedId = useRef<string | null>(null)
   const prevTrigger = useRef(resetTrigger)
+  const prevFreeFly = useRef(freeFly)
 
   useEffect(() => {
     if (selected?.id !== prevSelectedId.current) {
       prevSelectedId.current = selected?.id ?? null
-      if (selected) {
+      if (selected && !freeFly) {
         isFocusing.current = true
         focusElapsed.current = 0
         isResetting.current = false
       }
     }
-  }, [selected])
+  }, [selected, freeFly])
+
+  useEffect(() => {
+    if (prevFreeFly.current && !freeFly && controls) {
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(
+        camera.quaternion
+      )
+      controls.target.copy(camera.position).addScaledVector(forward, 6)
+      controls.update()
+    }
+    prevFreeFly.current = freeFly
+  }, [freeFly, controls, camera])
 
   useFrame((state, delta) => {
     if (!controls) return
@@ -130,50 +156,55 @@ function CameraRig({
     controls.minDistance = minDistance
     const t = 1 - Math.pow(0.001, delta)
 
-    if (resetTrigger !== prevTrigger.current) {
-      prevTrigger.current = resetTrigger
-      isResetting.current = true
-      isFocusing.current = false
-    }
-
-    if (selected) {
-      const obj = state.scene.getObjectByName(`planet-${selected.id}`)
-      if (!obj) return
-      obj.getWorldPosition(targetPos.current)
-
-      if (isFocusing.current) {
-        focusElapsed.current += delta
-        controls.target.lerp(targetPos.current, t)
-
-        const dir = camera.position.clone().sub(controls.target).normalize()
-        const desiredDist =
-          selected.id === "sun"
-            ? selected.radius * 4.5
-            : Math.max(selected.radius * 5.5, 0.75)
-        const currentDist = camera.position.distanceTo(controls.target)
-        const newDist = THREE.MathUtils.lerp(currentDist, desiredDist, t)
-
-        camera.position.copy(controls.target).add(dir.multiplyScalar(newDist))
-
-        if (focusElapsed.current > 0.7) {
-          isFocusing.current = false
-        }
-      } else {
-        deltaVec.current.copy(targetPos.current).sub(controls.target)
-        controls.target.add(deltaVec.current)
-        camera.position.add(deltaVec.current)
+    if (!freeFly) {
+      if (resetTrigger !== prevTrigger.current) {
+        prevTrigger.current = resetTrigger
+        isResetting.current = true
+        isFocusing.current = false
       }
-    } else if (isResetting.current) {
-      controls.target.lerp(HOME_TARGET, t)
-      camera.position.lerp(HOME_POSITION, t)
 
-      if (
-        camera.position.distanceTo(HOME_POSITION) < 0.05 &&
-        controls.target.distanceTo(HOME_TARGET) < 0.05
-      ) {
-        camera.position.copy(HOME_POSITION)
-        controls.target.copy(HOME_TARGET)
-        isResetting.current = false
+      if (selected) {
+        const obj = state.scene.getObjectByName(`planet-${selected.id}`)
+        if (obj) {
+          obj.getWorldPosition(targetPos.current)
+
+          if (isFocusing.current) {
+            focusElapsed.current += delta
+            controls.target.lerp(targetPos.current, t)
+
+            const dir = camera.position.clone().sub(controls.target).normalize()
+            const desiredDist =
+              selected.id === "sun"
+                ? selected.radius * 4.5
+                : Math.max(selected.radius * 5.5, 0.75)
+            const currentDist = camera.position.distanceTo(controls.target)
+            const newDist = THREE.MathUtils.lerp(currentDist, desiredDist, t)
+
+            camera.position
+              .copy(controls.target)
+              .add(dir.multiplyScalar(newDist))
+
+            if (focusElapsed.current > 0.7) {
+              isFocusing.current = false
+            }
+          } else {
+            deltaVec.current.copy(targetPos.current).sub(controls.target)
+            controls.target.add(deltaVec.current)
+            camera.position.add(deltaVec.current)
+          }
+        }
+      } else if (isResetting.current) {
+        controls.target.lerp(HOME_TARGET, t)
+        camera.position.lerp(HOME_POSITION, t)
+
+        if (
+          camera.position.distanceTo(HOME_POSITION) < 0.05 &&
+          controls.target.distanceTo(HOME_TARGET) < 0.05
+        ) {
+          camera.position.copy(HOME_POSITION)
+          controls.target.copy(HOME_TARGET)
+          isResetting.current = false
+        }
       }
     }
 
@@ -193,11 +224,15 @@ function CameraRig({
         } else {
           pushDir.normalize()
         }
-        camera.position.copy(bodyPos.current).add(pushDir.multiplyScalar(safeRadius))
+        camera.position
+          .copy(bodyPos.current)
+          .add(pushDir.multiplyScalar(safeRadius))
       }
     }
 
-    controls.update()
+    if (!freeFly) {
+      controls.update()
+    }
   })
 
   return null
