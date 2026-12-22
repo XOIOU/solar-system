@@ -15,7 +15,9 @@ export function Sun({ onSelect, isSelected }: Props) {
   const texture = useTextureSafe(SUN_TEXTURE)
 
   useFrame((_, delta) => {
-    if (meshRef.current) meshRef.current.rotation.y += delta * 0.05
+    if (meshRef.current) {
+      meshRef.current.rotation.y += delta * 0.0
+    }
   })
 
   return (

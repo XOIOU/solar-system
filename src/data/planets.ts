@@ -9,6 +9,8 @@ export interface PlanetData {
   speed: number
   rotationSpeed: number
   axialTilt: number
+  periodDays?: number
+  meanLongitudeJ2000?: number
   description: string
   hasRings?: boolean
   diameter?: string
@@ -93,6 +95,8 @@ export const planets: PlanetData[] = [
     speed: 2.0,
     rotationSpeed: 0.05,
     axialTilt: 0.03,
+    periodDays: 87.9691,
+    meanLongitudeJ2000: 252.25084,
     description: "Ближайшая к Солнцу планета. Год длится 88 земных суток.",
     diameter: "4 879 км",
     distanceFromSun: "57,9 млн км",
@@ -118,6 +122,8 @@ export const planets: PlanetData[] = [
     speed: 1.5,
     rotationSpeed: -0.02,
     axialTilt: 3.09,
+    periodDays: 224.7008,
+    meanLongitudeJ2000: 181.97973,
     description: "Вращается в обратную сторону. Самая горячая планета.",
     diameter: "12 104 км",
     distanceFromSun: "108,2 млн км",
@@ -143,6 +149,8 @@ export const planets: PlanetData[] = [
     speed: 1.2,
     rotationSpeed: 0.3,
     axialTilt: 0.41,
+    periodDays: 365.25636,
+    meanLongitudeJ2000: 100.46435,
     description: "Единственная известная планета с жизнью.",
     diameter: "12 742 км",
     distanceFromSun: "149,6 млн км (1 а.е.)",
@@ -168,6 +176,8 @@ export const planets: PlanetData[] = [
     speed: 0.9,
     rotationSpeed: 0.28,
     axialTilt: 0.44,
+    periodDays: 686.9796,
+    meanLongitudeJ2000: 355.45332,
     description: "Красная планета. Здесь находится Олимп — высочайшая гора.",
     diameter: "6 779 км",
     distanceFromSun: "227,9 млн км",
@@ -193,6 +203,8 @@ export const planets: PlanetData[] = [
     speed: 0.5,
     rotationSpeed: 0.7,
     axialTilt: 0.05,
+    periodDays: 4332.589,
+    meanLongitudeJ2000: 34.40438,
     description: "Крупнейшая планета. Большое красное пятно — вечный шторм.",
     diameter: "139 820 км",
     distanceFromSun: "778,5 млн км",
@@ -218,6 +230,8 @@ export const planets: PlanetData[] = [
     speed: 0.35,
     rotationSpeed: 0.65,
     axialTilt: 0.47,
+    periodDays: 10759.22,
+    meanLongitudeJ2000: 49.94432,
     description: "Известен своей системой колец из льда и пыли.",
     hasRings: true,
     diameter: "116 460 км",
@@ -244,6 +258,8 @@ export const planets: PlanetData[] = [
     speed: 0.25,
     rotationSpeed: -0.4,
     axialTilt: 1.71,
+    periodDays: 30688.5,
+    meanLongitudeJ2000: 313.23218,
     description: "Ледяной гигант, вращается «на боку».",
     diameter: "50 724 км",
     distanceFromSun: "2,87 млрд км",
@@ -269,6 +285,8 @@ export const planets: PlanetData[] = [
     speed: 0.2,
     rotationSpeed: 0.4,
     axialTilt: 0.49,
+    periodDays: 60182.0,
+    meanLongitudeJ2000: 304.88003,
     description: "Самая дальняя планета. Ветры до 2000 км/ч.",
     diameter: "49 244 км",
     distanceFromSun: "4,50 млрд км",

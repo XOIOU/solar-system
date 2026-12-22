@@ -5,7 +5,7 @@ import * as THREE from "three"
 import { SATURN_RING_TEXTURE } from "../data/planets"
 import type { PlanetData } from "../data/planets"
 import { useTextureSafe } from "../hooks/useTextureSafe"
-import { useTime } from "../context/TimeContext"
+import { J2000_MS, useTime } from "../context/TimeContext"
 
 interface Props {
   planet: PlanetData
@@ -13,28 +13,30 @@ interface Props {
   isSelected: boolean
 }
 
-const BASE_SPEED = 0.3
-
 export function Planet({ planet, onSelect, isSelected }: Props) {
   const meshRef = useRef<THREE.Mesh>(null)
   const groupRef = useRef<THREE.Group>(null)
-  const angle = useRef(Math.random() * Math.PI * 2)
   const texture = useTextureSafe(planet.texture)
   const ringTexture = useTextureSafe(planet.hasRings ? SATURN_RING_TEXTURE : "")
-  const { timeScale, paused } = useTime()
+  const { dateRef } = useTime()
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     if (!groupRef.current) return
-    if (!paused) {
-      angle.current += delta * planet.speed * BASE_SPEED * timeScale
-      groupRef.current.position.set(
-        Math.cos(angle.current) * planet.orbitRadius,
-        0,
-        Math.sin(angle.current) * planet.orbitRadius
-      )
-      if (meshRef.current) {
-        meshRef.current.rotation.y += delta * planet.rotationSpeed * timeScale * 4
-      }
+
+    const days = (dateRef.current - J2000_MS) / 86400000
+    const period = planet.periodDays && planet.periodDays > 0 ? planet.periodDays : 365.256
+    const l0 = planet.meanLongitudeJ2000 ?? 0
+    const angleDeg = l0 + 360 * (days / period)
+    const angle = (angleDeg * Math.PI) / 180
+
+    groupRef.current.position.set(
+      Math.cos(angle) * planet.orbitRadius,
+      0,
+      -Math.sin(angle) * planet.orbitRadius
+    )
+
+    if (meshRef.current) {
+      meshRef.current.rotation.y = days * planet.rotationSpeed * 10
     }
   })
 

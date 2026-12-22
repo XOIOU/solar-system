@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { OrbitControls } from "@react-three/drei"
 import { EffectComposer, Bloom } from "@react-three/postprocessing"
 import * as THREE from "three"
+import { sunData } from "../data/planets"
 import type { PlanetData } from "../data/planets"
 import { Sun } from "./Sun"
 import { Planet } from "./Planet"
@@ -21,6 +22,16 @@ const HOME_TARGET = new THREE.Vector3(0, 0, 0)
 
 export function Scene({ planets, selected, onSelect, resetTrigger }: SceneProps) {
   const onlyPlanets = planets.filter((p) => p.type === "planet")
+  const collisionBodies = planets.some((p) => p.id === "sun")
+    ? planets
+    : [sunData, ...planets]
+
+  const sunRadius = 2
+  const selectedRadius = selected?.radius ?? sunRadius
+  const ringOuter = selected?.hasRings ? selectedRadius * 2.35 : 0
+  const minDistance = selected
+    ? Math.max(selectedRadius * 1.35 + 0.08, ringOuter, 0.28)
+    : sunRadius * 1.35 + 0.08
 
   return (
     <Canvas
@@ -49,13 +60,19 @@ export function Scene({ planets, selected, onSelect, resetTrigger }: SceneProps)
         />
       ))}
 
-      <CameraRig selected={selected} resetTrigger={resetTrigger} />
+      <CameraRig
+        selected={selected}
+        resetTrigger={resetTrigger}
+        minDistance={minDistance}
+        bodies={collisionBodies}
+      />
 
       <OrbitControls
         makeDefault
         enableDamping
         dampingFactor={0.08}
-        minDistance={0.25}
+        enablePan={false}
+        minDistance={minDistance}
         maxDistance={120}
         maxPolarAngle={Math.PI / 2.05}
       />
@@ -76,14 +93,19 @@ export function Scene({ planets, selected, onSelect, resetTrigger }: SceneProps)
 function CameraRig({
   selected,
   resetTrigger,
+  minDistance,
+  bodies,
 }: {
   selected: PlanetData | null
   resetTrigger: number
+  minDistance: number
+  bodies: PlanetData[]
 }) {
   const { camera } = useThree()
   const controls = useThree((s) => s.controls) as any
   const targetPos = useRef(new THREE.Vector3())
   const deltaVec = useRef(new THREE.Vector3())
+  const bodyPos = useRef(new THREE.Vector3())
 
   const isResetting = useRef(false)
   const isFocusing = useRef(false)
@@ -104,7 +126,15 @@ function CameraRig({
 
   useFrame((state, delta) => {
     if (!controls) return
+
+    controls.minDistance = minDistance
     const t = 1 - Math.pow(0.001, delta)
+
+    if (resetTrigger !== prevTrigger.current) {
+      prevTrigger.current = resetTrigger
+      isResetting.current = true
+      isFocusing.current = false
+    }
 
     if (selected) {
       const obj = state.scene.getObjectByName(`planet-${selected.id}`)
@@ -124,7 +154,6 @@ function CameraRig({
         const newDist = THREE.MathUtils.lerp(currentDist, desiredDist, t)
 
         camera.position.copy(controls.target).add(dir.multiplyScalar(newDist))
-        controls.update()
 
         if (focusElapsed.current > 0.7) {
           isFocusing.current = false
@@ -133,21 +162,10 @@ function CameraRig({
         deltaVec.current.copy(targetPos.current).sub(controls.target)
         controls.target.add(deltaVec.current)
         camera.position.add(deltaVec.current)
-        controls.update()
       }
-      return
-    }
-
-    if (resetTrigger !== prevTrigger.current) {
-      prevTrigger.current = resetTrigger
-      isResetting.current = true
-      isFocusing.current = false
-    }
-
-    if (isResetting.current) {
+    } else if (isResetting.current) {
       controls.target.lerp(HOME_TARGET, t)
       camera.position.lerp(HOME_POSITION, t)
-      controls.update()
 
       if (
         camera.position.distanceTo(HOME_POSITION) < 0.05 &&
@@ -155,10 +173,31 @@ function CameraRig({
       ) {
         camera.position.copy(HOME_POSITION)
         controls.target.copy(HOME_TARGET)
-        controls.update()
         isResetting.current = false
       }
     }
+
+    for (const body of bodies) {
+      const bodyObj = state.scene.getObjectByName(`planet-${body.id}`)
+      if (!bodyObj) continue
+      bodyObj.getWorldPosition(bodyPos.current)
+
+      const ringOuter = body.hasRings ? body.radius * 2.35 : 0
+      const safeRadius = Math.max(body.radius * 1.22 + 0.06, ringOuter)
+
+      const dist = camera.position.distanceTo(bodyPos.current)
+      if (dist < safeRadius) {
+        const pushDir = camera.position.clone().sub(bodyPos.current)
+        if (pushDir.lengthSq() < 1e-8) {
+          pushDir.set(0, 1, 0)
+        } else {
+          pushDir.normalize()
+        }
+        camera.position.copy(bodyPos.current).add(pushDir.multiplyScalar(safeRadius))
+      }
+    }
+
+    controls.update()
   })
 
   return null

@@ -1,20 +1,85 @@
-import { createContext, useContext, useState } from "react"
+import { createContext, useContext, useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
+export const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0)
+
 interface TimeContextValue {
-  timeScale: number
-  setTimeScale: (n: number) => void
   paused: boolean
   setPaused: (b: boolean) => void
+  togglePaused: () => void
+  daysPerSecond: number
+  setDaysPerSecond: (n: number) => void
+  displayDate: Date
+  dateRef: { current: number }
+  setDate: (d: Date | number) => void
+  setToNow: () => void
+  jumpByDays: (days: number) => void
 }
 
 const TimeContext = createContext<TimeContextValue | null>(null)
 
 export function TimeProvider({ children }: { children: ReactNode }) {
-  const [timeScale, setTimeScale] = useState(1)
   const [paused, setPaused] = useState(false)
+  const [daysPerSecond, setDaysPerSecond] = useState(7)
+  const dateRef = useRef<number>(Date.now())
+  const [displayDate, setDisplayDate] = useState<Date>(new Date(dateRef.current))
+
+  useEffect(() => {
+    let rafId = 0
+    let last = performance.now()
+    let lastUi = 0
+
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000
+      last = now
+
+      if (!paused) {
+        dateRef.current += dt * daysPerSecond * 86400000
+      }
+
+      if (now - lastUi > 100) {
+        setDisplayDate(new Date(dateRef.current))
+        lastUi = now
+      }
+
+      rafId = requestAnimationFrame(tick)
+    }
+
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [paused, daysPerSecond])
+
+  const setDate = (d: Date | number) => {
+    dateRef.current = typeof d === "number" ? d : d.getTime()
+    setDisplayDate(new Date(dateRef.current))
+  }
+
+  const setToNow = () => {
+    setDate(new Date())
+  }
+
+  const jumpByDays = (days: number) => {
+    dateRef.current += days * 86400000
+    setDisplayDate(new Date(dateRef.current))
+  }
+
+  const togglePaused = () => setPaused((p) => !p)
+
   return (
-    <TimeContext.Provider value={{ timeScale, setTimeScale, paused, setPaused }}>
+    <TimeContext.Provider
+      value={{
+        paused,
+        setPaused,
+        togglePaused,
+        daysPerSecond,
+        setDaysPerSecond,
+        displayDate,
+        dateRef,
+        setDate,
+        setToNow,
+        jumpByDays,
+      }}
+    >
       {children}
     </TimeContext.Provider>
   )

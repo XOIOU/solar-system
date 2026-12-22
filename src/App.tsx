@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { TimeProvider, useTime } from "./context/TimeContext"
+import { TimeProvider } from "./context/TimeContext"
 import { AuthProvider } from "./context/AuthContext"
 import { Scene } from "./components/Scene"
 import { PlanetInfoPanel } from "./components/PlanetInfoPanel"
@@ -21,16 +21,25 @@ export default function App() {
 }
 
 function AppContent() {
-  const { setTimeScale } = useTime()
   const [bodies, setBodies] = useState<PlanetData[]>(allBodies)
   const [selected, setSelected] = useState<PlanetData | null>(null)
   const [resetTrigger, setResetTrigger] = useState(0)
 
   useEffect(() => {
+    const localById = new Map(allBodies.map((p) => [p.id, p]))
     fetchPlanets()
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
-          setBodies(data)
+          const merged = data.map((p) => {
+            const local = localById.get(p.id)
+            return {
+              ...local,
+              ...p,
+              periodDays: p.periodDays ?? local?.periodDays,
+              meanLongitudeJ2000: p.meanLongitudeJ2000 ?? local?.meanLongitudeJ2000,
+            }
+          })
+          setBodies(merged)
         }
       })
       .catch(() => {
@@ -40,9 +49,6 @@ function AppContent() {
 
   const handleSelect = (p: PlanetData) => {
     setSelected(p)
-    if (p.type === "planet") {
-      setTimeScale(1)
-    }
   }
 
   const handleHome = () => {
@@ -51,7 +57,6 @@ function AppContent() {
   }
 
   const panelData = selected ?? solarSystemData
-  const isPlanetFocused = selected?.type === "planet"
 
   return (
     <div className="relative w-screen h-screen">
@@ -92,7 +97,7 @@ function AppContent() {
 
       <PlanetInfoPanel planet={panelData} />
 
-      <TimeControls compact={isPlanetFocused} />
+      <TimeControls />
     </div>
   )
 }
