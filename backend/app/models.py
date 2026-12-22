@@ -33,6 +33,8 @@ class Planet(Base):
     speed = Column(Float, nullable=False)
     rotation_speed = Column(Float, nullable=False)
     axial_tilt = Column(Float, nullable=False)
+    period_days = Column(Float, nullable=True)
+    mean_longitude_j2000 = Column(Float, nullable=True)
     description = Column(Text, nullable=False)
     has_rings = Column(Boolean, nullable=False, default=False)
     diameter = Column(String(100), nullable=True)

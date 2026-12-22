@@ -98,7 +98,9 @@ export function TimeControls() {
     paused,
     togglePaused,
     daysPerSecond,
+    desiredDaysPerSecond,
     setDaysPerSecond,
+    isAutoSlowed,
     displayDate,
     setDate,
     setToNow,
@@ -130,8 +132,8 @@ export function TimeControls() {
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [togglePaused])
 
-  const absRate = Math.abs(daysPerSecond)
-  const isReverse = daysPerSecond < 0
+  const absDesired = Math.abs(desiredDaysPerSecond)
+  const isReverse = desiredDaysPerSecond < 0
 
   const changeTzMode = (mode: TzMode) => {
     setTzMode(mode)
@@ -159,10 +161,10 @@ export function TimeControls() {
   }
 
   return (
-    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
+    <div className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center max-w-[calc(100vw-0.75rem)]">
       {open && (
-        <div className="mb-3 w-[22rem] rounded-xl bg-black/90 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl">
-          <div className="flex items-center justify-between mb-2">
+        <div className="mb-2 sm:mb-3 w-[calc(100vw-1.5rem)] sm:w-[22rem] rounded-xl bg-black/90 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div className="text-xs uppercase tracking-wider text-white/50">
               Дата и время
             </div>
@@ -242,11 +244,11 @@ export function TimeControls() {
         </div>
       )}
 
-      <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-black/80 backdrop-blur-md border border-white/10 text-white shadow-2xl">
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-black/80 backdrop-blur-md border border-white/10 text-white shadow-2xl max-w-full">
         <button
           onClick={togglePaused}
           title="Пауза / продолжить (Space)"
-          className="w-10 h-10 flex items-center justify-center rounded-xl bg-sky-500 hover:bg-sky-400 transition-colors shrink-0"
+          className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-sky-500 hover:bg-sky-400 transition-colors shrink-0"
         >
           {paused ? (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -260,9 +262,9 @@ export function TimeControls() {
         </button>
 
         <button
-          onClick={() => setDaysPerSecond(isReverse ? absRate : -absRate)}
+          onClick={() => setDaysPerSecond(isReverse ? absDesired : -absDesired)}
           title="Реверс времени"
-          className={`px-2.5 py-2 rounded-lg text-xs transition-colors shrink-0 ${
+          className={`px-2 sm:px-2.5 py-2 rounded-lg text-xs transition-colors shrink-0 ${
             isReverse
               ? "bg-amber-500/30 text-amber-300 border border-amber-400/40"
               : "bg-white/10 hover:bg-white/20 text-white/80"
@@ -274,19 +276,27 @@ export function TimeControls() {
         <button
           onClick={openPicker}
           title="Выбрать дату"
-          className="flex flex-col items-start px-3 py-1 rounded-lg hover:bg-white/10 transition-colors min-w-[220px]"
+          className="flex flex-col items-start px-2 sm:px-3 py-1 rounded-lg hover:bg-white/10 transition-colors min-w-0 sm:min-w-[220px]"
         >
-          <span className="text-sm font-medium tracking-wide">
+          <span className="text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap">
             {formatDate(displayDate, tzMode)}
           </span>
-          <span className="text-[10px] text-white/45">
-            {paused ? "пауза" : formatRate(daysPerSecond)}
+          <span className="flex items-center gap-1.5 text-[10px] text-white/45">
+            <span>{paused ? "пауза" : formatRate(daysPerSecond)}</span>
+            {!paused && isAutoSlowed && (
+              <span
+                title="Скорость временно ограничена при фокусе на планете, чтобы фон не мельтешил. После выхода в обзор вернётся выбранная скорость."
+                className="inline-block px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[9px] uppercase tracking-wider"
+              >
+                авто
+              </span>
+            )}
           </span>
         </button>
 
-        <div className="flex items-center gap-1 pl-2 border-l border-white/10">
+        <div className="flex items-center gap-1 sm:pl-2 sm:border-l border-white/10 max-w-full overflow-x-auto">
           {SPEED_PRESETS.map((p) => {
-            const active = Math.abs(absRate - p.value) < 1e-6
+            const active = Math.abs(absDesired - p.value) < 1e-6
             return (
               <button
                 key={p.label}
@@ -296,7 +306,7 @@ export function TimeControls() {
                     ? "Реальное время: 1 секунда симуляции = 1 реальная секунда"
                     : undefined
                 }
-                className={`px-2 py-1 rounded text-[11px] transition-colors ${
+                className={`px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-[11px] whitespace-nowrap transition-colors ${
                   active
                     ? "bg-white/25 text-white"
                     : "bg-white/5 hover:bg-white/15 text-white/70"

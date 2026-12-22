@@ -17,7 +17,7 @@ export function SearchBar({ bodies, onSelect }: Props) {
   }, [query, bodies])
 
   return (
-    <div className="relative w-64">
+    <div className="relative w-40 sm:w-64">
       <input
         value={query}
         onChange={(e) => {
@@ -27,10 +27,10 @@ export function SearchBar({ bodies, onSelect }: Props) {
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="Поиск"
-        className="w-full h-10 px-3 rounded-lg bg-black/75 backdrop-blur-md border border-white/10 text-white placeholder-white/40 focus:outline-none focus:border-white/30"
+        className="w-full h-10 px-3 rounded-lg bg-black/75 backdrop-blur-md border border-white/10 text-sm sm:text-base text-white placeholder-white/40 focus:outline-none focus:border-white/30"
       />
       {open && results.length > 0 && (
-        <ul className="absolute left-0 right-0 mt-1 rounded-lg bg-black/85 backdrop-blur-md border border-white/10 overflow-hidden z-20">
+        <ul className="absolute left-0 right-0 mt-1 rounded-lg bg-black/85 backdrop-blur-md border border-white/10 overflow-hidden z-30">
           {results.map((p) => (
             <li key={p.id}>
               <button

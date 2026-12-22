@@ -23,6 +23,8 @@ class PlanetOut(CamelModel):
     speed: float
     rotation_speed: float
     axial_tilt: float
+    period_days: Optional[float] = None
+    mean_longitude_j2000: Optional[float] = None
     description: str
     has_rings: bool = False
     diameter: Optional[str] = None

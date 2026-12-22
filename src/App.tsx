@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { TimeProvider } from "./context/TimeContext"
+import { TimeProvider, useTime } from "./context/TimeContext"
 import { AuthProvider } from "./context/AuthContext"
 import { Scene } from "./components/Scene"
 import { PlanetInfoPanel } from "./components/PlanetInfoPanel"
@@ -9,6 +9,20 @@ import { AuthPanel } from "./components/AuthPanel"
 import { fetchPlanets } from "./api/client"
 import { allBodies, planets as fallbackPlanets, solarSystemData } from "./data/planets"
 import type { PlanetData } from "./data/planets"
+
+const FOCUS_MIN_ORBIT_SECONDS = 45
+const MAX_DAYS_PER_SECOND = 365.25
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el) return false
+  return (
+    el.tagName === "INPUT" ||
+    el.tagName === "TEXTAREA" ||
+    el.tagName === "SELECT" ||
+    el.isContentEditable
+  )
+}
 
 export default function App() {
   return (
@@ -21,32 +35,39 @@ export default function App() {
 }
 
 function AppContent() {
+  const { setFocusLimit } = useTime()
   const [bodies, setBodies] = useState<PlanetData[]>(allBodies)
   const [selected, setSelected] = useState<PlanetData | null>(null)
   const [resetTrigger, setResetTrigger] = useState(0)
   const [freeFly, setFreeFly] = useState(false)
 
   useEffect(() => {
-    const localById = new Map(allBodies.map((p) => [p.id, p]))
     fetchPlanets()
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
-          const merged = data.map((p) => {
-            const local = localById.get(p.id)
-            return {
-              ...local,
-              ...p,
-              periodDays: p.periodDays ?? local?.periodDays,
-              meanLongitudeJ2000: p.meanLongitudeJ2000 ?? local?.meanLongitudeJ2000,
-            }
-          })
-          setBodies(merged)
+          setBodies(data)
         }
       })
       .catch(() => {
         setBodies(allBodies)
       })
   }, [])
+
+  useEffect(() => {
+    if (selected?.type === "planet" && selected.periodDays) {
+      const limit = Math.min(
+        MAX_DAYS_PER_SECOND,
+        selected.periodDays / FOCUS_MIN_ORBIT_SECONDS
+      )
+      setFocusLimit(limit)
+    } else {
+      setFocusLimit(null)
+    }
+
+    return () => {
+      setFocusLimit(null)
+    }
+  }, [selected, setFocusLimit])
 
   const handleSelect = (p: PlanetData) => {
     setSelected(p)
@@ -64,6 +85,20 @@ function AppContent() {
     }
     setResetTrigger((n) => n + 1)
   }
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Escape") return
+      if (isTypingTarget(e.target)) return
+      if (freeFly) return
+      if (!selected) return
+      e.preventDefault()
+      handleHome()
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [selected, freeFly])
 
   const toggleFreeFly = () => {
     const next = !freeFly
@@ -85,7 +120,7 @@ function AppContent() {
   const panelData = selected ?? solarSystemData
 
   return (
-    <div className="relative w-screen h-screen">
+    <div className="relative w-screen h-screen overflow-hidden">
       <Scene
         planets={bodies.length > 0 ? bodies : fallbackPlanets}
         selected={selected}
@@ -102,11 +137,11 @@ function AppContent() {
         </div>
       )}
 
-      <div className="absolute top-4 left-4 flex items-start gap-2 z-20">
+      <div className="absolute top-3 sm:top-4 left-3 sm:left-4 flex items-start gap-2 z-20 max-w-[calc(100vw-1.5rem)]">
         <SearchBar bodies={bodies} onSelect={handleSelect} />
         <button
           onClick={handleHome}
-          title="Главный вид Солнечной системы"
+          title="Главный вид Солнечной системы (Esc)"
           aria-label="Главный вид"
           className="h-10 w-10 shrink-0 flex items-center justify-center rounded-lg bg-black/75 backdrop-blur-md border border-white/10 text-white/80 hover:text-white hover:bg-white/10 transition-colors"
         >
@@ -148,18 +183,18 @@ function AppContent() {
             <path d="M12 2l7 7-7 13-7-13 7-7z" />
             <circle cx="12" cy="9" r="1.5" />
           </svg>
-          {freeFly && <span className="text-xs font-medium">Полёт</span>}
+          {freeFly && <span className="text-xs font-medium hidden sm:inline">Полёт</span>}
         </button>
       </div>
 
-      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+      <div className="absolute top-3 sm:top-4 right-3 sm:right-4 z-20 flex items-center gap-2">
         <AuthPanel />
       </div>
 
       <PlanetInfoPanel planet={panelData} />
 
       {freeFly && (
-        <div className="absolute bottom-24 left-6 z-20 rounded-lg bg-black/75 backdrop-blur-md border border-white/10 px-3 py-2 text-[11px] text-white/75 leading-relaxed">
+        <div className="hidden md:block absolute bottom-24 left-6 z-20 rounded-lg bg-black/75 backdrop-blur-md border border-white/10 px-3 py-2 text-[11px] text-white/75 leading-relaxed">
           <div className="font-medium text-white/90 mb-0.5">Свободный полёт</div>
           <div>
             <span className="text-sky-300">WASD</span> — движение ·{" "}
@@ -170,15 +205,14 @@ function AppContent() {
             <span className="text-sky-300">Мышь</span> — обзор ·{" "}
             <span className="text-sky-300">ESC</span> — отпустить курсор
           </div>
-          {typeof document !== "undefined" &&
-            document.pointerLockElement === null && (
-              <button
-                onClick={lockPointer}
-                className="mt-1.5 px-2 py-1 rounded bg-sky-500 hover:bg-sky-400 text-white text-[11px]"
-              >
-                Захватить курсор
-              </button>
-            )}
+          {typeof document !== "undefined" && document.pointerLockElement === null && (
+            <button
+              onClick={lockPointer}
+              className="mt-1.5 px-2 py-1 rounded bg-sky-500 hover:bg-sky-400 text-white text-[11px]"
+            >
+              Захватить курсор
+            </button>
+          )}
         </div>
       )}
 

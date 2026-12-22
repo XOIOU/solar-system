@@ -16,10 +16,12 @@ export function AuthPanel() {
   if (user) {
     return (
       <div className="flex items-center gap-2 px-3 h-10 rounded-lg bg-black/75 backdrop-blur-md border border-white/10 text-white text-sm">
-        <span className="text-white/80">{user.username}</span>
+        <span className="text-white/80 max-w-[80px] sm:max-w-none truncate">
+          {user.username}
+        </span>
         <button
           onClick={logout}
-          className="text-xs px-2 py-1 rounded bg-white/10 hover:bg-white/20"
+          className="text-xs px-2 py-1 rounded bg-white/10 hover:bg-white/20 shrink-0"
         >
           Выйти
         </button>
@@ -56,7 +58,7 @@ export function AuthPanel() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 rounded-xl bg-black/90 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl z-30">
+        <div className="fixed sm:absolute right-3 sm:right-0 left-3 sm:left-auto top-16 sm:top-auto sm:mt-2 sm:w-80 rounded-xl bg-black/90 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl z-40">
           <div className="flex gap-2 mb-3">
             <button
               type="button"

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react"
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 export const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0)
@@ -8,7 +8,11 @@ interface TimeContextValue {
   setPaused: (b: boolean) => void
   togglePaused: () => void
   daysPerSecond: number
+  desiredDaysPerSecond: number
   setDaysPerSecond: (n: number) => void
+  focusLimit: number | null
+  setFocusLimit: (limit: number | null) => void
+  isAutoSlowed: boolean
   displayDate: Date
   dateRef: { current: number }
   setDate: (d: Date | number) => void
@@ -20,7 +24,21 @@ const TimeContext = createContext<TimeContextValue | null>(null)
 
 export function TimeProvider({ children }: { children: ReactNode }) {
   const [paused, setPaused] = useState(false)
-  const [daysPerSecond, setDaysPerSecond] = useState(7)
+  const [desiredDaysPerSecond, setDesiredDaysPerSecond] = useState(7)
+  const [focusLimit, setFocusLimit] = useState<number | null>(null)
+
+  const daysPerSecond = useMemo(() => {
+    const abs = Math.abs(desiredDaysPerSecond)
+    const capped =
+      focusLimit !== null && focusLimit > 0 ? Math.min(abs, focusLimit) : abs
+    return desiredDaysPerSecond < 0 ? -capped : capped
+  }, [desiredDaysPerSecond, focusLimit])
+
+  const isAutoSlowed =
+    focusLimit !== null &&
+    focusLimit > 0 &&
+    Math.abs(desiredDaysPerSecond) > focusLimit + 1e-9
+
   const dateRef = useRef<number>(Date.now())
   const [displayDate, setDisplayDate] = useState<Date>(new Date(dateRef.current))
 
@@ -64,6 +82,7 @@ export function TimeProvider({ children }: { children: ReactNode }) {
   }
 
   const togglePaused = () => setPaused((p) => !p)
+  const setDaysPerSecond = (n: number) => setDesiredDaysPerSecond(n)
 
   return (
     <TimeContext.Provider
@@ -72,7 +91,11 @@ export function TimeProvider({ children }: { children: ReactNode }) {
         setPaused,
         togglePaused,
         daysPerSecond,
+        desiredDaysPerSecond,
         setDaysPerSecond,
+        focusLimit,
+        setFocusLimit,
+        isAutoSlowed,
         displayDate,
         dateRef,
         setDate,

@@ -50,7 +50,7 @@ export function PlanetInfoPanel({ planet }: Props) {
   return (
     <>
       <div
-        className={`absolute top-16 right-4 w-96 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-xl bg-black/80 backdrop-blur-md border border-white/10 p-4 text-white shadow-2xl z-10 transition-all duration-300 ease-out ${
+        className={`absolute top-16 right-3 sm:right-4 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[calc(100dvh-11rem)] sm:max-h-[calc(100vh-5rem)] overflow-y-auto rounded-xl bg-black/80 backdrop-blur-md border border-white/10 p-3 sm:p-4 text-white shadow-2xl z-10 transition-all duration-300 ease-out ${
           collapsed
             ? "translate-x-[calc(100%+1.5rem)] opacity-0 pointer-events-none"
             : "translate-x-0 opacity-100"
@@ -61,7 +61,7 @@ export function PlanetInfoPanel({ planet }: Props) {
             <div className="inline-block px-2 py-0.5 mb-1.5 rounded text-[10px] uppercase tracking-wider bg-white/10 text-white/70">
               {badgeLabel}
             </div>
-            <h2 className="text-xl font-semibold leading-tight">{planet.name}</h2>
+            <h2 className="text-lg sm:text-xl font-semibold leading-tight">{planet.name}</h2>
           </div>
           <button
             onClick={() => setCollapsed(true)}
@@ -98,7 +98,7 @@ export function PlanetInfoPanel({ planet }: Props) {
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-4 grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 text-xs">
           {planet.diameter && (
             <div className="rounded-lg bg-white/5 p-2.5">
               <div className="text-white/45">Диаметр / размер</div>
@@ -138,7 +138,7 @@ export function PlanetInfoPanel({ planet }: Props) {
             </div>
           )}
           {planet.moons && (
-            <div className="col-span-2 rounded-lg bg-white/5 p-2.5">
+            <div className="col-span-full rounded-lg bg-white/5 p-2.5">
               <div className="text-white/45">Спутники / окружение</div>
               <div className="text-white/90 mt-0.5">{planet.moons}</div>
             </div>
@@ -162,7 +162,7 @@ export function PlanetInfoPanel({ planet }: Props) {
           <div className="mt-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2 text-[11px] text-white/50">
             <div>Радиус (усл.): {planet.radius}</div>
             <div>Орбита (усл.): {planet.orbitRadius}</div>
-            <div>Скорость: {planet.speed}</div>
+            <div>Период (сут.): {planet.periodDays ?? "—"}</div>
             <div>Наклон оси: {planet.axialTilt.toFixed(2)}</div>
           </div>
         )}
