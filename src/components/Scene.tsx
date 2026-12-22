@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useRef, useEffect } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { OrbitControls } from "@react-three/drei"
 import { EffectComposer, Bloom } from "@react-three/postprocessing"
@@ -25,7 +25,7 @@ export function Scene({ planets, selected, onSelect, resetTrigger }: SceneProps)
   return (
     <Canvas
       dpr={[1, 1.5]}
-      camera={{ position: [0, 18, 30], fov: 55, near: 0.1, far: 2000 }}
+      camera={{ position: [0, 18, 30], fov: 55, near: 0.05, far: 2000 }}
     >
       <MilkyWayBackground />
       <ambientLight intensity={0.35} />
@@ -55,8 +55,8 @@ export function Scene({ planets, selected, onSelect, resetTrigger }: SceneProps)
         makeDefault
         enableDamping
         dampingFactor={0.08}
-        minDistance={3}
-        maxDistance={90}
+        minDistance={0.25}
+        maxDistance={120}
         maxPolarAngle={Math.PI / 2.05}
       />
 
@@ -83,36 +83,65 @@ function CameraRig({
   const { camera } = useThree()
   const controls = useThree((s) => s.controls) as any
   const targetPos = useRef(new THREE.Vector3())
+  const deltaVec = useRef(new THREE.Vector3())
+
   const isResetting = useRef(false)
+  const isFocusing = useRef(false)
+  const focusElapsed = useRef(0)
+  const prevSelectedId = useRef<string | null>(null)
   const prevTrigger = useRef(resetTrigger)
+
+  useEffect(() => {
+    if (selected?.id !== prevSelectedId.current) {
+      prevSelectedId.current = selected?.id ?? null
+      if (selected) {
+        isFocusing.current = true
+        focusElapsed.current = 0
+        isResetting.current = false
+      }
+    }
+  }, [selected])
 
   useFrame((state, delta) => {
     if (!controls) return
     const t = 1 - Math.pow(0.001, delta)
 
     if (selected) {
-      isResetting.current = false
       const obj = state.scene.getObjectByName(`planet-${selected.id}`)
       if (!obj) return
       obj.getWorldPosition(targetPos.current)
-      controls.target.lerp(targetPos.current, t)
 
-      const dir = camera.position.clone().sub(controls.target).normalize()
-      const desiredDist =
-        selected.id === "sun"
-          ? selected.radius * 4.5
-          : Math.max(selected.radius * 16, 3.5)
-      const currentDist = camera.position.distanceTo(controls.target)
-      const newDist = THREE.MathUtils.lerp(currentDist, desiredDist, t)
+      if (isFocusing.current) {
+        focusElapsed.current += delta
+        controls.target.lerp(targetPos.current, t)
 
-      camera.position.copy(controls.target).add(dir.multiplyScalar(newDist))
-      controls.update()
+        const dir = camera.position.clone().sub(controls.target).normalize()
+        const desiredDist =
+          selected.id === "sun"
+            ? selected.radius * 4.5
+            : Math.max(selected.radius * 5.5, 0.75)
+        const currentDist = camera.position.distanceTo(controls.target)
+        const newDist = THREE.MathUtils.lerp(currentDist, desiredDist, t)
+
+        camera.position.copy(controls.target).add(dir.multiplyScalar(newDist))
+        controls.update()
+
+        if (focusElapsed.current > 0.7) {
+          isFocusing.current = false
+        }
+      } else {
+        deltaVec.current.copy(targetPos.current).sub(controls.target)
+        controls.target.add(deltaVec.current)
+        camera.position.add(deltaVec.current)
+        controls.update()
+      }
       return
     }
 
     if (resetTrigger !== prevTrigger.current) {
       prevTrigger.current = resetTrigger
       isResetting.current = true
+      isFocusing.current = false
     }
 
     if (isResetting.current) {
