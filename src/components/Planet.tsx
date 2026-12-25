@@ -6,6 +6,7 @@ import { SATURN_RING_TEXTURE } from "../data/planets"
 import type { PlanetData } from "../data/planets"
 import { useTextureSafe } from "../hooks/useTextureSafe"
 import { J2000_MS, useTime } from "../context/TimeContext"
+import { EarthAtmosphere, EarthClouds } from "./EarthEnhancements"
 
 interface Props {
   planet: PlanetData
@@ -13,18 +14,23 @@ interface Props {
   isSelected: boolean
 }
 
+const MAX_AXIAL_SPIN_RAD_PER_SEC = 2.0
+
 export function Planet({ planet, onSelect, isSelected }: Props) {
   const meshRef = useRef<THREE.Mesh>(null)
+  const cloudRef = useRef<THREE.Mesh>(null)
   const groupRef = useRef<THREE.Group>(null)
+  const spinRef = useRef(0)
   const texture = useTextureSafe(planet.texture)
   const ringTexture = useTextureSafe(planet.hasRings ? SATURN_RING_TEXTURE : "")
-  const { dateRef } = useTime()
+  const { dateRef, paused, daysPerSecond } = useTime()
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (!groupRef.current) return
 
     const days = (dateRef.current - J2000_MS) / 86400000
-    const period = planet.periodDays && planet.periodDays > 0 ? planet.periodDays : 365.256
+    const period =
+      planet.periodDays && planet.periodDays > 0 ? planet.periodDays : 365.256
     const l0 = planet.meanLongitudeJ2000 ?? 0
     const angleDeg = l0 + 360 * (days / period)
     const angle = (angleDeg * Math.PI) / 180
@@ -36,7 +42,20 @@ export function Planet({ planet, onSelect, isSelected }: Props) {
     )
 
     if (meshRef.current) {
-      meshRef.current.rotation.y = days * planet.rotationSpeed * 10
+      const rawRate = planet.rotationSpeed * 10 * daysPerSecond
+      const clampedRate = paused
+        ? 0
+        : THREE.MathUtils.clamp(
+            rawRate,
+            -MAX_AXIAL_SPIN_RAD_PER_SEC,
+            MAX_AXIAL_SPIN_RAD_PER_SEC
+          )
+      spinRef.current += clampedRate * delta
+      meshRef.current.rotation.y = spinRef.current
+    }
+
+    if (cloudRef.current) {
+      cloudRef.current.rotation.y = spinRef.current * 1.06
     }
   })
 
@@ -98,6 +117,13 @@ export function Planet({ planet, onSelect, isSelected }: Props) {
           />
         </mesh>
 
+        {planet.id === "earth" && (
+          <>
+            <EarthClouds radius={planet.radius} meshRef={cloudRef} />
+            <EarthAtmosphere radius={planet.radius} />
+          </>
+        )}
+
         {ring}
       </group>
 
@@ -110,4 +136,4 @@ export function Planet({ planet, onSelect, isSelected }: Props) {
       )}
     </group>
   )
-}
+}   
